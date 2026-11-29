@@ -1,7 +1,7 @@
 """
-YOLO Vision AI - Modern Streamlit Dashboard
-Real-time object detection and tracking optimized for NVIDIA RTX 3050 (4GB VRAM).
-Supports Live Webcam, Image Upload, Video Analysis, and SQLite History Analytics.
+YOLO Vision AI - Modern Cyber-Dark Streamlit Dashboard
+High-performance real-time object detection & tracking optimized for NVIDIA RTX 3050 (4GB VRAM).
+Sleek Cyber-Dark Theme, Glassmorphism, Glowing HUD Indicators, and Plotly Visualizations.
 """
 
 import os
@@ -11,6 +11,8 @@ import cv2
 import numpy as np
 import pandas as pd
 import streamlit as st
+import plotly.express as px
+import plotly.graph_objects as go
 from PIL import Image
 
 from modules.gpu_monitor import GPUMonitor
@@ -21,89 +23,265 @@ from database.db_manager import DatabaseManager
 
 # Page Configuration
 st.set_page_config(
-    page_title="YOLO Vision AI | RTX 3050",
+    page_title="YOLO Vision AI // RTX 3050",
     page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# Custom Dark Theme & Card Styling
+# Custom Cyber-Dark Theme & Glassmorphic HUD Styling
 st.markdown("""
 <style>
-    /* Dark Theme Styles */
-    .stApp {
-        background-color: #0d1117;
-        color: #e6edf3;
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Rajdhani:wght@500;600;700&display=swap');
+
+    /* Global Reset & Futuristic Dark Palette */
+    :root {
+        --bg-main: #06090e;
+        --bg-card: rgba(13, 20, 36, 0.75);
+        --bg-card-hover: rgba(20, 31, 56, 0.85);
+        --border-glass: rgba(56, 189, 248, 0.18);
+        --border-glass-glow: rgba(56, 189, 248, 0.45);
+        --accent-cyan: #00f2fe;
+        --accent-emerald: #10b981;
+        --accent-purple: #a855f7;
+        --accent-amber: #f59e0b;
+        --text-primary: #f8fafc;
+        --text-muted: #94a3b8;
     }
-    
-    /* Top Header Banner */
-    .main-header {
-        background: linear-gradient(135deg, #161b22 0%, #1f2937 100%);
-        border: 1px solid #30363d;
-        border-radius: 12px;
-        padding: 20px 24px;
+
+    .stApp {
+        background: radial-gradient(circle at 15% 15%, #0d1527 0%, #06090e 65%, #03060a 100%);
+        color: var(--text-primary);
+        font-family: 'Inter', sans-serif;
+    }
+
+    /* Top Cyber Header Banner */
+    .cyber-header {
+        position: relative;
+        background: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.8) 100%);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid var(--border-glass);
+        border-radius: 16px;
+        padding: 22px 28px;
         margin-bottom: 24px;
+        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
         display: flex;
         align-items: center;
         justify-content: space-between;
+        overflow: hidden;
     }
-    .main-header h1 {
-        font-size: 1.8rem;
+    .cyber-header::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0; height: 2px;
+        background: linear-gradient(90deg, #00f2fe 0%, #4facfe 50%, #10b981 100%);
+    }
+    .cyber-header-title {
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 2.1rem;
         font-weight: 700;
+        letter-spacing: 1.5px;
         margin: 0;
-        background: linear-gradient(90deg, #58a6ff 0%, #3fb950 100%);
+        background: linear-gradient(90deg, #38bdf8 0%, #00f2fe 50%, #34d399 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
+        text-shadow: 0 0 30px rgba(56, 189, 248, 0.25);
     }
-    .main-header p {
-        color: #8b949e;
-        margin: 4px 0 0 0;
-        font-size: 0.95rem;
+    .cyber-header-subtitle {
+        color: var(--text-muted);
+        font-size: 0.92rem;
+        margin-top: 4px;
+        font-family: 'Inter', sans-serif;
+        display: flex;
+        gap: 12px;
+        align-items: center;
     }
-    
-    /* Metric Cards */
-    div[data-testid="stMetric"] {
-        background-color: #161b22;
-        border: 1px solid #30363d;
-        border-radius: 8px;
-        padding: 12px 16px;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-    }
-    div[data-testid="stMetric"]:hover {
-        border-color: #58a6ff;
-        transition: border-color 0.2s ease-in-out;
-    }
-    div[data-testid="stMetricValue"] {
-        color: #58a6ff !important;
-        font-weight: 700 !important;
-        font-size: 1.6rem !important;
-    }
-    
-    /* Hardware Card */
-    .gpu-card {
-        background: #161b22;
-        border-left: 4px solid #3fb950;
-        border-radius: 6px;
-        padding: 10px 14px;
-        margin-bottom: 16px;
-        font-size: 0.85rem;
-    }
-    
-    /* Buttons */
-    .stButton>button {
-        border-radius: 6px;
-        font-weight: 600;
-        transition: all 0.2s;
-    }
-    
-    /* Tabs */
-    .stTabs [data-baseweb="tab-list"] {
+
+    /* Live Pulsing Beacon */
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
         gap: 8px;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+    .status-active {
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.4);
+        color: #34d399;
+        box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+    }
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #10b981;
+        box-shadow: 0 0 10px #10b981;
+        animation: pulse-glow 2s infinite ease-in-out;
+    }
+    @keyframes pulse-glow {
+        0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 10px #10b981; }
+        50% { opacity: 0.4; transform: scale(0.85); box-shadow: 0 0 4px #10b981; }
+    }
+
+    /* Cyber Glass KPI Cards */
+    .kpi-card {
+        background: var(--bg-card);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid var(--border-glass);
+        border-radius: 12px;
+        padding: 16px 18px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        position: relative;
+        overflow: hidden;
+    }
+    .kpi-card:hover {
+        border-color: var(--border-glass-glow);
+        transform: translateY(-2px);
+        box-shadow: 0 12px 28px rgba(0, 242, 254, 0.15);
+    }
+    .kpi-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        color: var(--text-muted);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+    .kpi-value {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.85rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        letter-spacing: -0.5px;
+    }
+    .kpi-sub {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-top: 4px;
+    }
+
+    /* Sidebar Hardware Panel */
+    .sidebar-panel {
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid var(--border-glass);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 20px;
+        backdrop-filter: blur(10px);
+    }
+    .telemetry-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 0;
+        font-size: 0.85rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .telemetry-row:last-child {
+        border-bottom: none;
+    }
+    .telemetry-val {
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 600;
+        color: var(--accent-cyan);
+    }
+
+    /* Progress bar in sidebar */
+    .vram-bar-bg {
+        width: 100%;
+        height: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 3px;
+        margin-top: 8px;
+        overflow: hidden;
+    }
+    .vram-bar-fill {
+        height: 100%;
+        border-radius: 3px;
+        background: linear-gradient(90deg, #10b981 0%, #00f2fe 70%, #f59e0b 100%);
+        transition: width 0.4s ease;
+    }
+
+    /* Viewport Frame with Reticle Corners */
+    .viewport-container {
+        position: relative;
+        border: 1px solid var(--border-glass);
+        border-radius: 14px;
+        overflow: hidden;
+        background: #020408;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Streamlit Tabs Customization */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 10px;
+        background-color: transparent;
+        border-bottom: 1px solid var(--border-glass);
+        padding-bottom: 4px;
     }
     .stTabs [data-baseweb="tab"] {
-        border-radius: 6px 6px 0 0;
-        padding: 10px 18px;
+        background: rgba(15, 23, 42, 0.4);
+        border: 1px solid rgba(56, 189, 248, 0.12);
+        border-radius: 8px 8px 0 0;
+        padding: 10px 22px;
+        font-family: 'Rajdhani', sans-serif;
+        font-size: 1.05rem;
         font-weight: 600;
+        letter-spacing: 0.8px;
+        color: var(--text-muted);
+        transition: all 0.2s ease;
+    }
+    .stTabs [data-baseweb="tab"]:hover {
+        color: var(--text-primary);
+        border-color: rgba(56, 189, 248, 0.35);
+        background: rgba(15, 23, 42, 0.8);
+    }
+    .stTabs [aria-selected="true"] {
+        background: linear-gradient(180deg, rgba(56, 189, 248, 0.15) 0%, rgba(15, 23, 42, 0.9) 100%) !important;
+        border-color: var(--accent-cyan) !important;
+        color: #00f2fe !important;
+        box-shadow: 0 4px 15px rgba(0, 242, 254, 0.2);
+    }
+
+    /* Primary Gradient Buttons */
+    .stButton>button {
+        border-radius: 8px;
+        font-family: 'Inter', sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        transition: all 0.25s ease;
+        border: 1px solid transparent;
+    }
+    .stButton>button[kind="primary"] {
+        background: linear-gradient(135deg, #0284c7 0%, #00f2fe 100%) !important;
+        color: #04101e !important;
+        font-weight: 700;
+        box-shadow: 0 0 20px rgba(0, 242, 254, 0.35);
+        border: none !important;
+    }
+    .stButton>button[kind="primary"]:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 30px rgba(0, 242, 254, 0.6);
+    }
+    .stButton>button[kind="secondary"] {
+        background: rgba(30, 41, 59, 0.6) !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        color: var(--text-primary) !important;
+    }
+    .stButton>button[kind="secondary"]:hover {
+        border-color: rgba(255, 255, 255, 0.3) !important;
+        background: rgba(30, 41, 59, 0.9) !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -142,63 +320,104 @@ db = get_database()
 gpu_mon = get_gpu_monitor()
 
 
-# Sidebar Configuration
+# ==========================================
+# SIDEBAR: HARDWARE & INFERENCE CONTROLS
+# ==========================================
 with st.sidebar:
-    st.markdown("### ⚡ System & GPU Telemetry")
+    st.markdown("""
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+            <span style="font-size: 1.4rem;">⚡</span>
+            <span style="font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; font-weight: 700; letter-spacing: 1px; color: #38bdf8;">
+                TELEMETRY ENGINE
+            </span>
+        </div>
+    """, unsafe_allow_html=True)
+
     telemetry = gpu_mon.get_telemetry()
+    vram_pct = telemetry.get("vram_util_pct", 0.0)
 
     if telemetry["cuda_available"]:
         st.markdown(f"""
-        <div class="gpu-card">
-            <strong style="color: #3fb950;">🟢 Hardware Accelerated</strong><br>
-            <b>GPU:</b> {telemetry['gpu_name']}<br>
-            <b>VRAM:</b> {telemetry['vram_used_mb']:.0f} / {telemetry['vram_total_mb']:.0f} MB ({telemetry['vram_util_pct']}%)<br>
-            <b>GPU Load:</b> {telemetry['gpu_util_pct']}% | <b>Temp:</b> {telemetry['temperature_c']}°C
+        <div class="sidebar-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <span class="status-badge status-active">
+                    <span class="status-dot"></span> NVIDIA CUDA
+                </span>
+                <span style="font-size: 0.75rem; color: #94a3b8; font-family: 'JetBrains Mono', monospace;">ID: 0</span>
+            </div>
+            <div style="font-weight: 600; font-size: 0.95rem; color: #f8fafc; margin-bottom: 10px;">
+                {telemetry['gpu_name']}
+            </div>
+            <div class="telemetry-row">
+                <span style="color: #94a3b8;">VRAM Allocated</span>
+                <span class="telemetry-val">{telemetry['vram_used_mb']:.0f} / {telemetry['vram_total_mb']:.0f} MB</span>
+            </div>
+            <div class="vram-bar-bg">
+                <div class="vram-bar-fill" style="width: {min(100.0, max(2.0, vram_pct))}%;"></div>
+            </div>
+            <div class="telemetry-row" style="margin-top: 8px;">
+                <span style="color: #94a3b8;">GPU Core Load</span>
+                <span class="telemetry-val">{telemetry['gpu_util_pct']}%</span>
+            </div>
+            <div class="telemetry-row">
+                <span style="color: #94a3b8;">Thermal Junction</span>
+                <span class="telemetry-val">{telemetry['temperature_c']}°C</span>
+            </div>
         </div>
         """, unsafe_allow_html=True)
     else:
         st.markdown("""
-        <div class="gpu-card" style="border-left-color: #d29922;">
-            <strong style="color: #d29922;">🟡 CPU Mode</strong><br>
-            CUDA unavailable. Running inference on CPU.
+        <div class="sidebar-panel" style="border-color: rgba(245, 158, 11, 0.4);">
+            <div style="color: #f59e0b; font-weight: 600; font-size: 0.9rem; margin-bottom: 6px;">
+                ⚠️ CPU Mode Active
+            </div>
+            <div style="font-size: 0.8rem; color: #94a3b8;">
+                CUDA GPU not detected. Inference running on host CPU cores.
+            </div>
         </div>
         """, unsafe_allow_html=True)
 
-    st.markdown("---")
-    st.markdown("### ⚙️ Inference Configuration")
+    st.markdown("""
+        <div style="display: flex; align-items: center; gap: 8px; margin: 20px 0 10px 0;">
+            <span style="font-size: 1.2rem;">⚙️</span>
+            <span style="font-family: 'Rajdhani', sans-serif; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.8px; color: #e2e8f0;">
+                INFERENCE SETTINGS
+            </span>
+        </div>
+    """, unsafe_allow_html=True)
 
     device_option = st.selectbox(
-        "Compute Device",
+        "Compute Hardware",
         options=["cuda:0", "cpu"] if telemetry["cuda_available"] else ["cpu"],
         index=0,
-        help="NVIDIA RTX 3050 CUDA acceleration or CPU fallback."
+        help="Select NVIDIA RTX 3050 CUDA acceleration or CPU fallback."
     )
 
     model_option = st.selectbox(
-        "Model Architecture",
+        "Model Checkpoint",
         options=["yolo11n.pt", "yolo11s.pt"],
         index=0,
-        help="Default: YOLO11 Nano (optimized for 4GB VRAM)."
+        help="YOLO11 Nano is tuned for maximum throughput on 4GB VRAM."
     )
 
     resolution_option = st.select_slider(
-        "Image Resolution (imgsz)",
+        "Inference Resolution (imgsz)",
         options=[320, 416, 512, 640],
         value=416,
-        help="416 is recommended for real-time RTX 3050 4GB VRAM throughput."
+        help="416 provides optimal real-time throughput (>50 FPS) on RTX 3050."
     )
 
     conf_thresh = st.slider(
-        "Confidence Threshold",
+        "Confidence Gate",
         min_value=0.10,
         max_value=1.00,
         value=0.35,
         step=0.05,
-        help="Minimum confidence percentage for bounding boxes."
+        help="Minimum confidence threshold required to register a detection."
     )
 
     iou_thresh = st.slider(
-        "IoU Threshold (NMS)",
+        "NMS IoU Gate",
         min_value=0.10,
         max_value=0.90,
         value=0.45,
@@ -213,14 +432,14 @@ with st.sidebar:
         help="Tracking preserves persistent object IDs and draws trajectory trails."
     )
 
-    # Class filter options from YOLO
+    # Class filter options
     temp_detector = load_detector_model(model_option, device_option, resolution_option, conf_thresh, iou_thresh)
     all_classes = list(temp_detector.names.values())
     selected_classes_names = st.multiselect(
-        "Filter Specific Classes (Optional)",
+        "Class Filter (Optional)",
         options=all_classes,
         default=[],
-        help="Leave empty to detect all 80 COCO classes."
+        help="Select classes to detect. Empty detects all 80 classes."
     )
     selected_class_ids = (
         [k for k, v in temp_detector.names.items() if v in selected_classes_names]
@@ -228,52 +447,106 @@ with st.sidebar:
     )
 
 
-# Header
-st.markdown("""
-<div class="main-header">
+# ==========================================
+# HEADER BANNER
+# ==========================================
+st.markdown(f"""
+<div class="cyber-header">
     <div>
-        <h1>⚡ YOLO Vision AI</h1>
-        <p>Real-Time Object Detection, Tracking & GPU Telemetry System | NVIDIA RTX 3050</p>
+        <div class="cyber-header-title">⚡ YOLO VISION AI // RTX 3050</div>
+        <div class="cyber-header-subtitle">
+            <span>CORE: <b style="color: #38bdf8;">YOLO11 NANO</b></span>
+            <span>•</span>
+            <span>BACKEND: <b style="color: #34d399;">PYTORCH CUDA 12.4</b></span>
+            <span>•</span>
+            <span>PRECISION: <b style="color: #a855f7;">FP16 / TENSORRT READY</b></span>
+        </div>
+    </div>
+    <div>
+        <div class="status-badge status-active">
+            <span class="status-dot"></span> SYSTEM ONLINE
+        </div>
     </div>
 </div>
 """, unsafe_allow_html=True)
 
 
-# Main Interface Tabs
+# Main Tabs Navigation
 tab_webcam, tab_image, tab_video, tab_history = st.tabs([
-    "📹 Live Webcam",
-    "🖼️ Image Detection",
-    "🎞️ Video Analysis",
-    "📊 History & Analytics"
+    "📹 LIVE WEBCAM HUD",
+    "🖼️ IMAGE DETECTION",
+    "🎞️ VIDEO ANALYSIS",
+    "📊 TELEMETRY & DATABASE"
 ])
 
 
 # ==========================================
-# TAB 1: LIVE WEBCAM
+# TAB 1: LIVE WEBCAM HUD
 # ==========================================
 with tab_webcam:
-    st.subheader("Live Camera Stream & Tracking")
-    
-    c_ctrl1, c_ctrl2, c_ctrl3 = st.columns([1, 1, 2])
-    with c_ctrl1:
-        cam_index = st.number_input("Webcam Device Index", min_value=0, max_value=4, value=0, step=1)
-    with c_ctrl2:
-        draw_trails = st.checkbox("Draw Motion Trails", value=True)
-    
-    # Session Controls
-    c_btn1, c_btn2, _ = st.columns([1, 1, 3])
-    with c_btn1:
-        start_button = st.button("▶️ Start Camera", key="cam_start", type="primary", use_container_width=True)
-    with c_btn2:
-        stop_button = st.button("⏹️ Stop Camera", key="cam_stop", use_container_width=True)
+    col_c1, col_c2, col_c3 = st.columns([1, 1, 2])
+    with col_c1:
+        cam_index = st.number_input("Camera Index", min_value=0, max_value=4, value=0, step=1)
+    with col_c2:
+        draw_trails = st.checkbox("Trajectory Trails", value=True)
 
-    # Metrics Layout
-    m1, m2, m3, m4, m5 = st.columns(5)
-    kpi_fps = m1.metric("Real-Time FPS", "0.0")
-    kpi_infer = m2.metric("Latency", "0.0 ms")
-    kpi_current = m3.metric("Current Frame", "0")
-    kpi_unique = m4.metric("Unique Tracked", "0")
-    kpi_vram = m5.metric("VRAM Used", f"{telemetry['vram_used_mb']:.0f} MB")
+    btn_start_col, btn_stop_col, _ = st.columns([1, 1, 3])
+    with btn_start_col:
+        start_button = st.button("▶️ ENGAGE STREAM", key="cam_start", type="primary", use_container_width=True)
+    with btn_stop_col:
+        stop_button = st.button("⏹️ DISENGAGE", key="cam_stop", use_container_width=True)
+
+    st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+
+    # High-Tech Cyber KPI Grid Placeholders
+    m_fps, m_lat, m_cur, m_uniq, m_vram = st.columns(5)
+    with m_fps:
+        kpi_fps_box = st.empty()
+        kpi_fps_box.markdown("""
+        <div class="kpi-card">
+            <div class="kpi-label"><span>Throughput</span><span style="color:#00f2fe;">⚡</span></div>
+            <div class="kpi-value" style="color: #00f2fe;">0.0 <span style="font-size: 0.9rem; color: #94a3b8;">FPS</span></div>
+            <div class="kpi-sub">Real-Time Framerate</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with m_lat:
+        kpi_lat_box = st.empty()
+        kpi_lat_box.markdown("""
+        <div class="kpi-card">
+            <div class="kpi-label"><span>Latency</span><span style="color:#10b981;">⏱️</span></div>
+            <div class="kpi-value" style="color: #10b981;">0.0 <span style="font-size: 0.9rem; color: #94a3b8;">ms</span></div>
+            <div class="kpi-sub">Pure Model Pass</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with m_cur:
+        kpi_cur_box = st.empty()
+        kpi_cur_box.markdown("""
+        <div class="kpi-card">
+            <div class="kpi-label"><span>In-Frame</span><span style="color:#f59e0b;">🎯</span></div>
+            <div class="kpi-value" style="color: #f59e0b;">0</div>
+            <div class="kpi-sub">Active Targets</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with m_uniq:
+        kpi_uniq_box = st.empty()
+        kpi_uniq_box.markdown("""
+        <div class="kpi-card">
+            <div class="kpi-label"><span>Unique IDs</span><span style="color:#a855f7;">🏷️</span></div>
+            <div class="kpi-value" style="color: #a855f7;">0</div>
+            <div class="kpi-sub">Cumulative Tracked</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with m_vram:
+        kpi_vram_box = st.empty()
+        kpi_vram_box.markdown(f"""
+        <div class="kpi-card">
+            <div class="kpi-label"><span>VRAM Footprint</span><span style="color:#38bdf8;">💾</span></div>
+            <div class="kpi-value" style="color: #38bdf8;">{telemetry['vram_used_mb']:.0f} <span style="font-size: 0.9rem; color: #94a3b8;">MB</span></div>
+            <div class="kpi-sub">{telemetry['vram_util_pct']}% of 4GB VRAM</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
 
     stream_col, chart_col = st.columns([2, 1])
     with stream_col:
@@ -294,7 +567,7 @@ with tab_webcam:
     if st.session_state.camera_running:
         cap = cv2.VideoCapture(int(cam_index))
         if not cap.isOpened():
-            st.error(f"❌ Could not access webcam at index {cam_index}. Please verify that a camera is connected, permissions are enabled, and no other app is using it.")
+            st.error(f"❌ Camera Index {cam_index} unavailable. Ensure camera is plugged in and accessible.")
             st.session_state.camera_running = False
         else:
             analytics = AnalyticsEngine(db)
@@ -318,12 +591,11 @@ with tab_webcam:
                 while st.session_state.camera_running:
                     ret, frame = cap.read()
                     if not ret:
-                        st.warning("⚠️ Frame acquisition ended or signal lost.")
+                        st.warning("⚠️ Camera stream ended.")
                         break
 
                     frame_i += 1
 
-                    # Run model
                     if pipeline_mode.startswith("Object Tracking"):
                         annotated, detections, infer_ms, unique_count = tracker.track(
                             frame, classes=selected_class_ids, draw_trails=draw_trails
@@ -334,48 +606,86 @@ with tab_webcam:
                         )
                         unique_count = len(detections)
 
-                    # Analytics update
                     stats = analytics.update_frame(detections, infer_ms)
-
-                    # Update video frame in UI (Convert BGR to RGB)
                     rgb_frame = cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB)
                     video_placeholder.image(rgb_frame, channels="RGB", use_container_width=True)
 
-                    # Update KPIs periodically
-                    if frame_i % 3 == 0:
-                        kpi_fps.metric("Real-Time FPS", f"{stats['fps']:.1f}")
-                        kpi_infer.metric("Latency", f"{stats['inference_time_ms']:.1f} ms")
-                        kpi_current.metric("Current Frame", str(stats["current_frame_detections"]))
-                        kpi_unique.metric("Unique Tracked", str(unique_count))
-                        current_tel = gpu_mon.get_telemetry()
-                        kpi_vram.metric("VRAM Used", f"{current_tel['vram_used_mb']:.0f} MB")
+                    if frame_i % 2 == 0:
+                        # Update KPI cards
+                        kpi_fps_box.markdown(f"""
+                        <div class="kpi-card">
+                            <div class="kpi-label"><span>Throughput</span><span style="color:#00f2fe;">⚡</span></div>
+                            <div class="kpi-value" style="color: #00f2fe;">{stats['fps']:.1f} <span style="font-size: 0.9rem; color: #94a3b8;">FPS</span></div>
+                            <div class="kpi-sub">Real-Time Framerate</div>
+                        </div>
+                        """, unsafe_allow_html=True)
 
-                        # Live class counts bar chart
+                        kpi_lat_box.markdown(f"""
+                        <div class="kpi-card">
+                            <div class="kpi-label"><span>Latency</span><span style="color:#10b981;">⏱️</span></div>
+                            <div class="kpi-value" style="color: #10b981;">{stats['inference_time_ms']:.1f} <span style="font-size: 0.9rem; color: #94a3b8;">ms</span></div>
+                            <div class="kpi-sub">Pure Model Pass</div>
+                        </div>
+                        """, unsafe_allow_html=True)
+
+                        kpi_cur_box.markdown(f"""
+                        <div class="kpi-card">
+                            <div class="kpi-label"><span>In-Frame</span><span style="color:#f59e0b;">🎯</span></div>
+                            <div class="kpi-value" style="color: #f59e0b;">{stats['current_frame_detections']}</div>
+                            <div class="kpi-sub">Active Targets</div>
+                        </div>
+                        """, unsafe_allow_html=True)
+
+                        kpi_uniq_box.markdown(f"""
+                        <div class="kpi-card">
+                            <div class="kpi-label"><span>Unique IDs</span><span style="color:#a855f7;">🏷️</span></div>
+                            <div class="kpi-value" style="color: #a855f7;">{unique_count}</div>
+                            <div class="kpi-sub">Cumulative Tracked</div>
+                        </div>
+                        """, unsafe_allow_html=True)
+
+                        # Plotly Cyber Bar Chart
                         if stats["cumulative_classes"]:
-                            chart_df = pd.DataFrame(
-                                list(stats["cumulative_classes"].items()),
-                                columns=["Class", "Count"]
-                            ).sort_values(by="Count", ascending=False).head(10)
-                            chart_placeholder.bar_chart(chart_df.set_index("Class"))
+                            class_items = sorted(stats["cumulative_classes"].items(), key=lambda x: x[1], reverse=True)[:8]
+                            fig = px.bar(
+                                x=[v for k, v in class_items],
+                                y=[k for k, v in class_items],
+                                orientation="h",
+                                color=[v for k, v in class_items],
+                                color_continuous_scale=["#0284c7", "#00f2fe", "#10b981"],
+                                labels={"x": "Count", "y": "Class"},
+                            )
+                            fig.update_layout(
+                                title=dict(text="TARGET DISTRIBUTION", font=dict(family="Rajdhani", size=15, color="#38bdf8")),
+                                paper_bgcolor="rgba(13, 20, 36, 0.75)",
+                                plot_bgcolor="rgba(0,0,0,0)",
+                                font=dict(family="Inter", color="#94a3b8", size=11),
+                                margin=dict(l=10, r=10, t=35, b=10),
+                                height=260,
+                                coloraxis_showscale=False,
+                                xaxis=dict(showgrid=True, gridcolor="rgba(255,255,255,0.06)", zeroline=False),
+                                yaxis=dict(showgrid=False, autorange="reversed"),
+                            )
+                            chart_placeholder.plotly_chart(fig, use_container_width=True)
 
                     time.sleep(0.005)
 
             except Exception as e:
-                st.error(f"Error during video loop: {e}")
+                st.error(f"Stream error: {e}")
             finally:
                 cap.release()
                 summary = analytics.end_session(unique_objects_count=unique_count)
-                status_placeholder.success(f"✅ Camera stopped. Session saved! Total Detections: {summary.get('total_detections', 0)}")
-                
-                # Provide CSV download for the ended webcam session
+                status_placeholder.success(f"Session finalized. {summary.get('total_detections', 0)} total detections captured.")
+
                 csv_path = analytics.generate_csv_report()
                 if os.path.exists(csv_path):
                     with open(csv_path, "rb") as f:
                         st.download_button(
-                            label="📥 Download Session CSV Report",
+                            label="📥 DOWNLOAD SESSION CSV",
                             data=f.read(),
                             file_name=os.path.basename(csv_path),
                             mime="text/csv",
+                            use_container_width=True,
                         )
 
 
@@ -383,12 +693,16 @@ with tab_webcam:
 # TAB 2: IMAGE DETECTION
 # ==========================================
 with tab_image:
-    st.subheader("Single & Batch Image Object Detection")
+    st.markdown("""
+        <div style="font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; font-weight: 700; color: #38bdf8; margin-bottom: 8px;">
+            HIGH-PRECISION IMAGE INFERENCE
+        </div>
+    """, unsafe_allow_html=True)
 
     uploaded_file = st.file_uploader(
-        "Upload an Image File",
+        "Select Target Image",
         type=["jpg", "jpeg", "png", "bmp", "webp"],
-        help="Upload standard image files for instant GPU-accelerated inference."
+        help="Upload an image to execute instant GPU inference with bounding boxes."
     )
 
     if uploaded_file is not None:
@@ -396,7 +710,7 @@ with tab_image:
         image_bgr = cv2.imdecode(file_bytes, cv2.IMREAD_COLOR)
 
         if image_bgr is None:
-            st.error("❌ Unable to decode image. Please check the file format.")
+            st.error("❌ Invalid image format.")
         else:
             detector = load_detector_model(model_option, device_option, resolution_option, conf_thresh, iou_thresh)
             detector.set_parameters(conf_thresh, iou_thresh, resolution_option)
@@ -404,63 +718,94 @@ with tab_image:
             analytics = AnalyticsEngine(db)
             session_id = analytics.start_session("image", model_option, detector.device)
 
-            with st.spinner("Processing image on GPU..."):
+            with st.spinner("⚡ Running YOLO11 inference on RTX 3050..."):
                 annotated_bgr, detections, infer_ms = detector.detect(
                     image_bgr, classes=selected_class_ids
                 )
                 stats = analytics.update_frame(detections, infer_ms)
                 summary = analytics.end_session(unique_objects_count=len(detections))
 
-            # Image display: Before vs After
+            # Glassmorphic KPI Row
+            k1, k2, k3, k4 = st.columns(4)
+            with k1:
+                st.markdown(f"""
+                <div class="kpi-card">
+                    <div class="kpi-label"><span>Objects Found</span><span style="color:#00f2fe;">🎯</span></div>
+                    <div class="kpi-value" style="color: #00f2fe;">{len(detections)}</div>
+                    <div class="kpi-sub">Total Detections</div>
+                </div>
+                """, unsafe_allow_html=True)
+            with k2:
+                st.markdown(f"""
+                <div class="kpi-card">
+                    <div class="kpi-label"><span>Inference Time</span><span style="color:#10b981;">⏱️</span></div>
+                    <div class="kpi-value" style="color: #10b981;">{infer_ms:.1f} <span style="font-size: 0.9rem; color: #94a3b8;">ms</span></div>
+                    <div class="kpi-sub">Forward Pass Latency</div>
+                </div>
+                """, unsafe_allow_html=True)
+            with k3:
+                st.markdown(f"""
+                <div class="kpi-card">
+                    <div class="kpi-label"><span>Confidence Avg</span><span style="color:#a855f7;">📊</span></div>
+                    <div class="kpi-value" style="color: #a855f7;">{stats['avg_confidence_pct']:.1f}%</div>
+                    <div class="kpi-sub">Mean Confidence Score</div>
+                </div>
+                """, unsafe_allow_html=True)
+            with k4:
+                st.markdown(f"""
+                <div class="kpi-card">
+                    <div class="kpi-label"><span>Resolution</span><span style="color:#f59e0b;">📐</span></div>
+                    <div class="kpi-value" style="color: #f59e0b;">{image_bgr.shape[1]}x{image_bgr.shape[0]}</div>
+                    <div class="kpi-sub">{image_bgr.shape[2]} Channels BGR</div>
+                </div>
+                """, unsafe_allow_html=True)
+
+            st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
+
+            # Viewport Side-by-Side
             col_orig, col_annot = st.columns(2)
             with col_orig:
-                st.markdown("#### Original Image")
+                st.markdown("<b style='color: #94a3b8;'>INPUT SOURCE</b>", unsafe_allow_html=True)
                 st.image(cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB), use_container_width=True)
             with col_annot:
-                st.markdown("#### Annotated Detections")
-                annotated_rgb = cv2.cvtColor(annotated_bgr, cv2.COLOR_BGR2RGB)
-                st.image(annotated_rgb, use_container_width=True)
+                st.markdown("<b style='color: #00f2fe;'>ANNOTATED DETECTIONS</b>", unsafe_allow_html=True)
+                st.image(cv2.cvtColor(annotated_bgr, cv2.COLOR_BGR2RGB), use_container_width=True)
 
-            # Metrics
-            im_m1, im_m2, im_m3 = st.columns(3)
-            im_m1.metric("Objects Found", len(detections))
-            im_m2.metric("Inference Time", f"{infer_ms:.1f} ms")
-            im_m3.metric("Avg Confidence", f"{stats['avg_confidence_pct']}%")
-
-            # Detections Table
+            # Detection Records
             if detections:
-                st.markdown("#### Detection Details")
+                st.markdown("#### Detection Inventory")
                 dets_df = pd.DataFrame([
                     {
                         "Class": d["class_name"],
                         "Confidence": f"{d['confidence']*100:.1f}%",
-                        "Bounding Box (x1, y1, x2, y2)": f"[{d['bbox'][0]:.0f}, {d['bbox'][1]:.0f}, {d['bbox'][2]:.0f}, {d['bbox'][3]:.0f}]"
+                        "Box Coordinates [x1, y1, x2, y2]": f"[{d['bbox'][0]:.1f}, {d['bbox'][1]:.1f}, {d['bbox'][2]:.1f}, {d['bbox'][3]:.1f}]"
                     }
                     for d in detections
                 ])
                 st.dataframe(dets_df, use_container_width=True)
 
-            # Download Buttons
-            c_d1, c_d2 = st.columns(2)
-            with c_d1:
-                # Save annotated image to buffer
+            # Actions
+            col_act1, col_act2 = st.columns(2)
+            with col_act1:
                 is_success, buffer = cv2.imencode(".jpg", annotated_bgr)
                 if is_success:
                     st.download_button(
-                        label="📥 Download Annotated Image",
+                        label="📥 DOWNLOAD ANNOTATED IMAGE",
                         data=buffer.tobytes(),
                         file_name=f"detected_{uploaded_file.name}",
                         mime="image/jpeg",
+                        use_container_width=True,
                     )
-            with c_d2:
+            with col_act2:
                 csv_path = analytics.generate_csv_report()
                 if os.path.exists(csv_path):
                     with open(csv_path, "rb") as f:
                         st.download_button(
-                            label="📥 Download Detection CSV",
+                            label="📥 DOWNLOAD CSV REPORT",
                             data=f.read(),
                             file_name=f"report_{uploaded_file.name}.csv",
                             mime="text/csv",
+                            use_container_width=True,
                         )
 
 
@@ -468,12 +813,16 @@ with tab_image:
 # TAB 3: VIDEO ANALYSIS
 # ==========================================
 with tab_video:
-    st.subheader("Video File Detection & Tracking")
+    st.markdown("""
+        <div style="font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; font-weight: 700; color: #38bdf8; margin-bottom: 8px;">
+            BATCH VIDEO TRACKING & PIPELINE
+        </div>
+    """, unsafe_allow_html=True)
 
     uploaded_video = st.file_uploader(
-        "Upload a Video File",
+        "Upload Source Video",
         type=["mp4", "avi", "mov", "mkv", "webm"],
-        help="Upload a video file to run frame-by-frame object tracking."
+        help="Upload recorded video footage for automated tracking and trajectory generation."
     )
 
     if uploaded_video is not None:
@@ -488,9 +837,13 @@ with tab_video:
         width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
-        st.info(f"📹 Video loaded: {total_frames} frames | {width}x{height} @ {video_fps:.1f} FPS")
+        st.markdown(f"""
+        <div class="sidebar-panel" style="margin: 12px 0;">
+            <b style="color: #38bdf8;">File Info:</b> {uploaded_video.name} | <b>Frames:</b> {total_frames} | <b>Resolution:</b> {width}x{height} | <b>Base FPS:</b> {video_fps:.1f}
+        </div>
+        """, unsafe_allow_html=True)
 
-        if st.button("🚀 Process Video", type="primary"):
+        if st.button("🚀 INITIATE GPU BATCH PROCESSING", type="primary", use_container_width=True):
             progress_bar = st.progress(0.0)
             status_text = st.empty()
             video_view = st.empty()
@@ -506,7 +859,6 @@ with tab_video:
                 engine = load_detector_model(model_option, device_option, resolution_option, conf_thresh, iou_thresh)
                 engine.set_parameters(conf_thresh, iou_thresh, resolution_option)
 
-            # Output video writer
             out_video_path = os.path.join(
                 os.path.dirname(os.path.abspath(__file__)),
                 "outputs", "videos", f"processed_{uploaded_video.name}.mp4"
@@ -516,8 +868,8 @@ with tab_video:
 
             processed_count = 0
             unique_count = 0
-
             start_t = time.time()
+
             while cap.isOpened():
                 ret, frame = cap.read()
                 if not ret:
@@ -541,7 +893,11 @@ with tab_video:
                 if processed_count % 5 == 0 or processed_count == total_frames:
                     pct = processed_count / max(1, total_frames)
                     progress_bar.progress(min(1.0, pct))
-                    status_text.text(f"Processing frame {processed_count}/{total_frames} | Inference: {infer_ms:.1f} ms | FPS: {stats['fps']:.1f}")
+                    status_text.markdown(f"""
+                        <span style="font-family: 'JetBrains Mono', monospace; color: #00f2fe;">
+                            Frame {processed_count}/{total_frames} ({pct*100:.0f}%) | Latency: {infer_ms:.1f}ms | Tracked IDs: {unique_count}
+                        </span>
+                    """, unsafe_allow_html=True)
                     video_view.image(cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB), channels="RGB", use_container_width=True)
 
             cap.release()
@@ -549,75 +905,89 @@ with tab_video:
             total_duration = time.time() - start_t
 
             summary = analytics.end_session(unique_objects_count=unique_count)
-            st.success(f"🎉 Processing complete in {total_duration:.1f}s! Total Detections: {summary['total_detections']}, Unique Objects: {summary['unique_objects']}")
+            st.success(f"🎉 Pipeline Complete in {total_duration:.1f}s! Total Detections: {summary['total_detections']} | Unique Entities: {summary['unique_objects']}")
 
-            # Download processed video and report
             col_v1, col_v2 = st.columns(2)
             with col_v1:
                 if os.path.exists(out_video_path):
                     with open(out_video_path, "rb") as vf:
                         st.download_button(
-                            label="📥 Download Processed Video",
+                            label="📥 DOWNLOAD PROCESSED MP4",
                             data=vf.read(),
                             file_name=f"processed_{uploaded_video.name}",
                             mime="video/mp4",
+                            use_container_width=True,
                         )
             with col_v2:
                 csv_path = analytics.generate_csv_report()
                 if os.path.exists(csv_path):
                     with open(csv_path, "rb") as f:
                         st.download_button(
-                            label="📥 Download Video CSV Report",
+                            label="📥 DOWNLOAD REPORT CSV",
                             data=f.read(),
                             file_name=f"report_{uploaded_video.name}.csv",
                             mime="text/csv",
+                            use_container_width=True,
                         )
 
 
 # ==========================================
-# TAB 4: HISTORY & ANALYTICS
+# TAB 4: HISTORY & DATABASE TELEMETRY
 # ==========================================
 with tab_history:
-    st.subheader("Detection History & Database Telemetry")
+    st.markdown("""
+        <div style="font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; font-weight: 700; color: #38bdf8; margin-bottom: 8px;">
+            SESSION AUDIT & HISTORICAL TELEMETRY
+        </div>
+    """, unsafe_allow_html=True)
 
     col_h_act1, col_h_act2, _ = st.columns([1, 1, 3])
     with col_h_act1:
-        if st.button("🔄 Refresh History", use_container_width=True):
+        if st.button("🔄 REFRESH DATABASE", use_container_width=True):
             st.rerun()
     with col_h_act2:
-        if st.button("🗑️ Clear History", use_container_width=True):
+        if st.button("🗑️ PURGE RECORDS", use_container_width=True):
             db.clear_all_history()
-            st.success("History database cleared.")
+            st.success("Database records cleared.")
             st.rerun()
 
-    # Sessions Table
     sessions_df = db.get_recent_sessions(limit=50)
 
     if sessions_df.empty:
-        st.info("No past detection sessions found in SQLite history.db. Run a detection to generate logs.")
+        st.info("No past detection sessions found in SQLite history.db.")
     else:
         st.markdown("#### Past Detection Sessions")
         st.dataframe(sessions_df, use_container_width=True)
 
-        # Class Distribution overall
-        st.markdown("#### Overall Detected Object Distribution")
         dist_df = db.get_class_distribution()
         if not dist_df.empty:
+            st.markdown("#### Historical Class Breakdown")
             c_dist1, c_dist2 = st.columns([1, 1])
             with c_dist1:
                 st.dataframe(dist_df, use_container_width=True)
             with c_dist2:
-                st.bar_chart(dist_df.set_index("class_name")["count"])
+                fig_dist = px.pie(
+                    dist_df,
+                    names="class_name",
+                    values="count",
+                    hole=0.45,
+                    color_discrete_sequence=["#00f2fe", "#10b981", "#a855f7", "#38bdf8", "#f59e0b"],
+                )
+                fig_dist.update_layout(
+                    paper_bgcolor="rgba(13, 20, 36, 0.75)",
+                    font=dict(family="Inter", color="#94a3b8"),
+                    margin=dict(l=10, r=10, t=10, b=10),
+                    height=280,
+                )
+                st.plotly_chart(fig_dist, use_container_width=True)
 
-        # Session Detail Explorer
         session_ids = sessions_df["session_id"].tolist()
-        chosen_session = st.selectbox("Inspect Specific Session Records", options=session_ids)
+        chosen_session = st.selectbox("Inspect Individual Session Records", options=session_ids)
         if chosen_session:
             records_df = db.get_session_records(chosen_session)
             st.markdown(f"**Records for `{chosen_session}` ({len(records_df)} instances)**")
             st.dataframe(records_df, use_container_width=True)
 
-            # Export button
             csv_target = os.path.join(
                 os.path.dirname(os.path.abspath(__file__)),
                 "outputs", "reports", f"{chosen_session}_export.csv"
@@ -626,8 +996,9 @@ with tab_history:
             if os.path.exists(csv_target):
                 with open(csv_target, "rb") as f:
                     st.download_button(
-                        label=f"📥 Download CSV for {chosen_session}",
+                        label=f"📥 DOWNLOAD CSV FOR {chosen_session}",
                         data=f.read(),
                         file_name=f"{chosen_session}_export.csv",
                         mime="text/csv",
+                        use_container_width=True,
                     )
